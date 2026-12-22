@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Stats Basket">
+<meta name="theme-color" content="#1d4ed8">
+<meta name="description" content="Saisie des statistiques de match en direct - Chaponost Basket">
+<title>Chaponost Basket – Stats live</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preload" href="fonts/teko-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/teko-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+<script defer src="vendor/jspdf.umd.min.js"></script>
+<script defer src="vendor/jspdf.plugin.autotable.min.js"></script>
+<script defer src="js/app.js"></script>
+<script defer src="js/pwa.js"></script>
+</head>
+<body>
+<div id="splash" aria-hidden="true"><div class="sp-card"><img id="splogo" alt="Chaponost Basket"></div><div class="sp-t">CHAPONOST</div><div class="sp-s">Stats live</div><div class="sp-bar"><i></i></div></div>
+<div id="app"></div>
+<div id="sheet" hidden></div>
+<div id="modal" hidden></div>
+<div id="toast"></div>
+</body>
+</html>

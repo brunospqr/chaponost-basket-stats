@@ -1,0 +1,5 @@
+Bibliothèques tierces embarquées (usage hors ligne)
+
+- jsPDF 2.5.1 — licence MIT — https://github.com/parallax/jsPDF
+- jsPDF-AutoTable 3.8.2 — licence MIT — https://github.com/simonbengtsson/jsPDF-AutoTable
+- Barlow Condensed et Teko (dossier fonts/) — licence SIL Open Font License 1.1 — via @fontsource
