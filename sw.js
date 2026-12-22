@@ -3,7 +3,7 @@
    Les fichiers sont servis depuis le cache puis rafraîchis en arrière-plan :
    une mise à jour en ligne est donc prise en compte au 2e lancement.
    Changer VERSION force le rechargement complet de tous les fichiers. */
-var VERSION = 'v1';
+var VERSION = 'v2';
 var CACHE = 'chaponost-stats-' + VERSION;
 var FILES = ['./'].concat([
   "assets/logo.jpg",
@@ -29,7 +29,7 @@ var FILES = ['./'].concat([
 ]);
 
 self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
+  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES.map(function (f) { return new Request(f, { cache: 'reload' }); })); }).then(function () { return self.skipWaiting(); }));
 });
 
 self.addEventListener('activate', function (e) {

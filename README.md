@@ -43,6 +43,15 @@ Ouvrir l'app une première fois avec du réseau : elle se met alors en cache pou
 - L'app installée sur l'écran d'accueil a son propre stockage, séparé de celui de Safari ou Chrome.
 - Ne pas vider les données du site ni supprimer l'app avant d'avoir exporté les PDF des matchs importants.
 
+## Sauvegarder et restaurer
+
+Accueil > **Historique et sauvegarde** :
+
+- **Sauvegarder** crée un fichier `.json` (historique, match en cours, noms des joueurs). Sur iPad : feuille de partage > *Enregistrer dans Fichiers* > choisir le dossier.
+- **Restaurer** recharge ce fichier. Les matchs déjà présents sont conservés, seuls les manquants sont ajoutés.
+
+Ce fichier contient les noms des joueurs : ne pas le déposer dans ce dépôt public.
+
 ## Mettre à jour
 
 Remplacer les fichiers dans le dépôt. L'app se met à jour au 2e lancement avec réseau. Pour forcer le rechargement de tous les fichiers, changer `VERSION` dans `sw.js`.

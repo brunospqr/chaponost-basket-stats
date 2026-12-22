@@ -219,6 +219,41 @@ function deliver(blob,fn){
   var c=e&&e.code;if(c==='declined'){UI.pdfMsg='Export annulé.';render()}else if(c==='rate_limited'){UI.pdfMsg='Une demande est déjà ouverte, réessaie dans un instant.';render()}else fallback()})}
  else if(!viaShare())fallback()}
 
+/* ---------- sauvegarde / restauration dans un fichier ---------- */
+function bkButtons(){return '<div class="btns"><button class="btn pri" data-a="backup">Sauvegarder</button><label class="btn bk">Restaurer<input type="file" id="bkf" hidden></label></div>'+
+ '<div class="hint">« Sauvegarder » crée un fichier à ranger dans Fichiers. « Restaurer » le recharge, sans supprimer les matchs déjà présents.</div>'+(UI.bkMsg?'<p class="pmsg">'+esc(UI.bkMsg)+'</p>':'')}
+function backup(){
+ var d=new Date(),z=function(n){return String(n).padStart(2,'0')},live=S.match&&!S.match.ended?S.match:null;
+ var fn='Sauvegarde_Stats_Chaponost_'+d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+'_'+z(d.getHours())+'h'+z(d.getMinutes())+'.json';
+ var blob=new Blob([JSON.stringify({app:'chaponost-basket-stats',format:1,savedAt:d.toISOString(),history:HIST,match:live,prefs:S.prefs})],{type:'application/json'});
+ var say=function(t){UI.bkMsg=t;render()};
+ var down=function(){var u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},60000);say('Fichier de sauvegarde téléchargé : '+fn)};
+ try{var f=new File([blob],fn,{type:'application/json'});
+  if((navigator.maxTouchPoints||0)>1&&navigator.share&&navigator.canShare&&navigator.canShare({files:[f]})){
+   navigator.share({files:[f]}).then(function(){say('Sauvegarde transmise ✓ ('+HIST.length+' match(s) dans l\'historique)')},function(e){if(e&&e.name==='AbortError')say('Sauvegarde annulée.');else down()});return}
+ }catch(e){}
+ down()}
+function goodMatch(m){var id=/^[\w-]{1,60}$/,ok=function(x){return typeof x==='string'&&id.test(x)};
+ return !!(m&&ok(m.id)&&typeof m.opp==='string'&&typeof m.date==='string'&&m.clock&&QS.indexOf(m.q)>=0&&QS.every(function(q){return typeof m.clock[q]==='number'})&&
+  Array.isArray(m.players)&&m.players.every(function(p){return p&&ok(p.id)})&&Array.isArray(m.slots)&&m.slots.every(function(p){return p===null||ok(p)})&&
+  Array.isArray(m.events)&&m.events.every(function(e){return e&&T.hasOwnProperty(e.k)&&QS.indexOf(e.q)>=0&&typeof e.c==='number'&&(!e.p||ok(e.p))}))}
+function restore(file){var fr=new FileReader(),say=function(t){UI.bkMsg=t;render()};
+ fr.onerror=function(){say('Fichier illisible.')};
+ fr.onload=function(){var d=null;try{d=JSON.parse(fr.result)}catch(e){}
+  if(!d||d.app!=='chaponost-basket-stats'||!Array.isArray(d.history)){say("Ce fichier n'est pas une sauvegarde de l'app. Rien n'a été modifié.");return}
+  var good=d.history.filter(goodMatch),bad=d.history.length-good.length,have={};HIST.forEach(function(h){have[h.id]=1});
+  var add=good.filter(function(m){if(have[m.id])return false;have[m.id]=1;return true});
+  var busyLive=S.match&&!S.match.ended,live=!busyLive&&goodMatch(d.match)&&!have[d.match.id]?d.match:null;
+  if(!add.length&&!live){say('Rien à restaurer : tous les matchs de ce fichier sont déjà là.'+(bad?' '+bad+' match(s) illisible(s).':''));return}
+  ask('Restaurer '+add.length+' match(s) dans l\'historique'+(live?' et le match en cours contre '+live.opp:'')+' ?',[{l:'Restaurer',v:1,c:'pri'},{l:'Annuler',v:0}]).then(function(v){
+   if(!v)return;var next=HIST.concat(add);
+   try{localStorage.setItem(LS_HIST,JSON.stringify(next))}catch(e){say("Mémoire de l'appareil pleine : rien n'a été restauré.");return}
+   HIST=next;
+   if(d.prefs&&Array.isArray(d.prefs.names)&&!(S.prefs.names||[]).some(Boolean)){S.prefs.names=d.prefs.names.map(function(n){return String(n||'')}).slice(0,20);S.prefs.n=Math.min(20,Math.max(1,parseInt(d.prefs.n,10)||9));UI.setup=null}
+   if(live){S.match=live;UI.sel=null;UI.sugg=null}
+   save();say('Restauration terminée ✓ '+add.length+' match(s) ajouté(s)'+(live?', match en cours repris':'')+(bad?', '+bad+' illisible(s) ignoré(s)':'')+'.')})};
+ fr.readAsText(file)}
+
 /* ---------- affichage ---------- */
 function toast(t){var el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(function(){el.classList.remove('show')},1500)}
 function shake(){var c=$('.court');if(!c)return;c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake')}
@@ -238,7 +273,7 @@ function renderSetup(){
  for(var i=0;i<st.n;i++){var on=st.start.indexOf(i)>=0;
   h+='<div class="prow"><span class="num">'+(i+1)+'</span><input class="inp" data-sname="'+i+'" value="'+esc(st.names[i]||'')+'" placeholder="Joueur '+(i+1)+'"><button class="stb '+(on?'on':'')+'" data-a="starter" data-i="'+i+'">'+(on?'5 de départ ✓':'Banc')+'</button></div>'}
  h+='</div><div class="lab">Option</div><button class="opt" data-a="helper">'+(S.prefs.helper?'☑':'☐')+' Aide à la saisie : après un panier, propose la passe décisive ; après un tir raté, le rebond offensif ; après une faute provoquée, le panier marqué.</button>'+
-  '<button class="wide go" data-a="start">Commencer le match</button><button class="wide ghost" data-a="hist">Historique des matchs ('+HIST.length+')</button><p class="note">'+syncNote()+'</p></div>';
+  '<button class="wide go" data-a="start">Commencer le match</button><button class="wide ghost" data-a="hist">Historique et sauvegarde ('+HIST.length+')</button><p class="note">'+syncNote()+'</p></div>';
  $('#app').innerHTML=h}
 
 function renderSugg(m){var g=UI.sugg;if(!g)return '';
@@ -284,7 +319,7 @@ function renderStats(){
  return h}
 function renderHist(){
  var L=HIST.slice().sort(function(a,b){return String(b.date).localeCompare(String(a.date))});
- var h='<div class="shh"><button class="ib" data-a="close">✕</button><b class="ttl">Historique des matchs</b><span style="width:46px"></span></div>';
+ var h='<div class="shh"><button class="ib" data-a="close">✕</button><b class="ttl">Historique des matchs</b><span style="width:46px"></span></div>'+bkButtons();
  if(!L.length)h+='<div class="card muted">Aucun match enregistré. Dans les statistiques, appuie sur « FIN DU MATCH » pour enregistrer un match.</div>';
  L.forEach(function(m){var sc=score(m),armed=UI.delArm==='h'+m.id;h+='<div class="card hrow"><div><b>'+fmtDate(m.date)+' · Chaponost '+sc.us+' – '+sc.op+' '+esc(m.opp)+'</b><div class="sub">'+(m.home?'Domicile':'Extérieur')+' · '+result(sc)+'</div></div>'+
   '<div class="btns"><button class="btn" data-a="hview" data-id="'+m.id+'">Voir</button><button class="btn '+(armed?'red':'')+'" data-a="hdel" data-id="'+m.id+'">'+(armed?'Confirmer ?':'Supprimer')+'</button></div></div>'});
@@ -336,7 +371,8 @@ function act(a,d){
  case 'analyse':UI.analysis=!UI.analysis;break;
  case 'pdf':exportPdf(UI.statsId?HIST.filter(function(x){return x.id===UI.statsId})[0]:m);return;
  case 'end':endMatch();return;
- case 'hist':UI.sheet='hist';UI.statsId=null;UI.delArm=null;break;
+ case 'backup':backup();return;
+ case 'hist':UI.bkMsg='';UI.sheet='hist';UI.statsId=null;UI.delArm=null;break;
  case 'hview':UI.sheet='stats';UI.statsId=d.id;UI.pdfMsg='';UI.pdfUrl=null;UI.delArm=null;break;
  case 'hdel':if(UI.delArm==='h'+d.id){HIST=HIST.filter(function(x){return x.id!==d.id});lsSet(LS_HIST,HIST);dbWrite('m_'+d.id,'DEL');UI.delArm=null;if(UI.statsId===d.id){UI.statsId=null;UI.sheet='hist'}toast('Match supprimé')}else UI.delArm='h'+d.id;break;
  case 'new':UI.sheet=null;UI.screen='setup';UI.setup=null;break;
@@ -357,6 +393,8 @@ document.addEventListener('input',function(e){var t=e.target;
  if(t.id==='opp'&&UI.setup)UI.setup.opp=t.value;
  else if(t.hasAttribute('data-sname')&&UI.setup)UI.setup.names[+t.getAttribute('data-sname')]=t.value;
  else if(t.hasAttribute('data-pname')&&S.match){var id=t.getAttribute('data-pname');S.match.players.forEach(function(p){if(p.id===id)p.name=t.value});save()}});
+
+document.addEventListener('change',function(e){var t=e.target;if(t.id==='bkf'&&t.files&&t.files[0]){var f=t.files[0];t.value='';restore(f)}});
 
 render();
 initClaude();
